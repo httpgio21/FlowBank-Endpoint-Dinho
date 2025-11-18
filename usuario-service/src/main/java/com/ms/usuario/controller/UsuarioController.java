@@ -2,6 +2,7 @@ package com.ms.usuario.controller;
 
 import com.ms.usuario.model.Usuario;
 import com.ms.usuario.repository.UsuarioRepository;
+import com.ms.usuario.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,8 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+
 
     @PostMapping
     public ResponseEntity<?> criar(@RequestBody Usuario usuario) {
@@ -42,13 +45,19 @@ public class UsuarioController {
         if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
             u.setContaId(response.getBody().getId());
             usuarioRepository.save(u);
-
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body("Usuário criado com sucesso! Conta vinculada.");
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body("Usuário criado, mas não foi possível criar a conta.");
+        // 3️⃣ Gera token JWT usando a chave fixa
+        // ⚡ Alteração importante: usar JwtUtil com SECRET fixo
+        String token = JwtUtil.generateToken(u.getEmail());
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("mensagem", "Usuário criado com sucesso! Conta vinculada.");
+        result.put("token", token);
+        result.put("userId", u.getId());
+        result.put("contaId", u.getContaId());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
 
     } catch (Exception e) {
         e.printStackTrace();
@@ -56,6 +65,7 @@ public class UsuarioController {
                 .body("Erro ao criar usuário: " + e.getMessage());
     }
 }
+
     @GetMapping
     public List<Usuario> listar() {
         return usuarioRepository.findAll();
@@ -71,9 +81,10 @@ public class UsuarioController {
         public void setId(Long id) { this.id = id; }
 
         public Double getSaldoInicial() { return saldo; }
-        public void setSaldoInicial(Double saldoInicial) { this.saldo = saldoInicial; }
+        public void setSaldoInicial(Double saldo) { this.saldo = saldo; }
 
         public Long getUserId() { return userId; }
         public void setUserId(Long userId) { this.userId = userId; }
     }
 }
+

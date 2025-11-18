@@ -19,6 +19,15 @@ public class ContaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(c);
     }
 
-    
+    @GetMapping("/{userId}")
+    public ResponseEntity<Conta> getConta(@PathVariable Long userId) {
+        Conta conta = contaRepository.findAll().stream()
+                .filter(c -> c.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Conta não encontrada"));
+
+        return ResponseEntity.ok(conta);
+    }
+
 }
 
